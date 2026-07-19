@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Naija Slang Wordle</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --correct: #22c55e;
+            --present: #eab308;
+            --absent: #64748b;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 5px;
+            width: 100%;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            color: var(--correct);
+        }
+
+        header p {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        #grid-container {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 5px;
+            width: 100%;
+            max-width: 330px;
+            aspect-ratio: 5 / 6;
+            margin: auto 0;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+
+        .tile {
+            border: 2px solid var(--border);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            user-select: none;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .tile[data-state="active"] {
+            border-color: #94a3b8;
+        }
+
+        .tile[data-state="correct"] {
+            background-color: var(--correct);
+            border-color: var(--correct);
+        }
+
+        .tile[data-state="present"] {
+            background-color: var(--present);
+            border-color: var(--present);
+        }
+
+        .tile[data-state="absent"] {
+            background-color: var(--absent);
+            border-color: var(--absent);
+        }
+
+        #keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+            max-width: 480px;
+            margin-top: auto;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+        }
+
+        .key {
+            background-color: var(--card-bg);
+            border: none;
+            border-radius: 4px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: bold;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            flex: 1;
+            text-transform: uppercase;
+        }
+
+        .key.wide {
+            flex: 1.5;
+            font-size: 0.75rem;
+        }
+
+        .key[data-state="correct"] { background-color: var(--correct); }
+        .key[data-state="present"] { background-color: var(--present); }
+        .key[data-state="absent"] { background-color: var(--absent); }
+
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.9);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 350px;
+            width: 100%;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 10px;
+            color: var(--correct);
+        }
+
+        .share-btn {
+            background-color: var(--correct);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-top: 20px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* Ad Placeholder Styling */
+        .ad-banner {
+            width: 100%;
+            max-width: 320px;
+            height: 50px;
+            background: #1e293b;
+            border: 1px dashed #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #64748b;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>NAIJA WORDLE</h1>
+        <p>Guess the 5-letter slang word</p>
+    </header>
+
+    <!-- TOP AD UNIT -->
+    <div class="ad-banner" id="top-ad">
+        <!-- Replace this div entirely with your Google AdSense/Adsterra script tag later -->
+        [Advertisement Space]
+    </div>
+
+    <div id="grid-container"></div>
+
+    <div id="keyboard"></div>
+
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Game Over</h2>
+            <p id="modal-msg"></p>
+            <button class="share-btn" onclick="shareResult()">Share Score to WhatsApp 🚀</button>
+        </div>
+    </div>
+
+    <script>
+        // System variables
+        const WORD_LIST = ["CHOPP", "JAPAA", "OWANB", "BASEE", "MAGUN", "ODOGW", "ABEGG", "ASHEW", "SHAYO", "GBEDU"];
+        
+        // Dynamic game selection based on the day of the year
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 0);
+        const diff = now - start;
+        const oneDay = 1000 * 60 * 60 * 24;
+        const dayOfYear = Math.floor(diff / oneDay);
+        
+        // Target 5-letter word selection
+        const targetWord = WORD_LIST[dayOfYear % WORD_LIST.length].toUpperCase();
+
+        const MAX_ATTEMPTS = 6;
+        let currentAttempt = 0;
+        let currentGuess = "";
+        let gameOver = false;
+        
+        // Keep tracking grid states
+        const gridState = Array(MAX_ATTEMPTS).fill("").map(() => Array(5).fill(""));
+        const colorState = Array(MAX_ATTEMPTS).fill("").map(() => Array(5).fill(""));
+
+        // Initialize board UI elements
+        const gridContainer = document.getElementById("grid-container");
+        for (let r = 0; r < MAX_ATTEMPTS; r++) {
+            const rowDiv = document.createElement("div");
+            rowDiv.className = "row";
+            for (let c = 0; c < 5; c++) {
+                const tileDiv = document.createElement("div");
+                tileDiv.className = "tile";
+                tileDiv.id = `tile-${r}-${c}`;
+                rowDiv.appendChild(tileDiv);
+            }
+            gridContainer.appendChild(rowDiv);
+        }
+
+        // Initialize Keyboard setup layout
+        const keyboardLayout = [
+            ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+            ["enter", "z", "x", "c", "v", "b", "n", "m", "back"]
+        ];
+
+        const keyboardContainer = document.getElementById("keyboard");
+        keyboardLayout.forEach(row => {
+            const rowDiv = document.createElement("div");
+            rowDiv.className = "keyboard-row";
+            row.forEach(key => {
+                const keyBtn = document.createElement("button");
+                keyBtn.className = "key";
+                keyBtn.textContent = key;
+                keyBtn.id = `key-${key}`;
+                if (key === "enter" || key === "back") keyBtn.classList.add("wide");
+                
+                keyBtn.addEventListener("click", () => handleInput(key));
+                rowDiv.appendChild(keyBtn);
+            });
+            keyboardContainer.appendChild(rowDiv);
+        });
+
+        // Handle physical hardware keyboard keys if user is on laptop
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handleInput("enter");
+            else if (e.key === "Backspace") handleInput("back");
+            else if (/^[a-zA-Z]$/.test(e.key)) handleInput(e.key.toLowerCase());
+        });
+
+        function handleInput(key) {
+            if (gameOver) return;
+
+            if (key === "back") {
+                if (currentGuess.length > 0) {
+                    currentGuess = currentGuess.slice(0, -1);
+                    updateGridRow();
+                }
+            } else if (key === "enter") {
+                if (currentGuess.length === 5) {
+                    submitGuess();
+                }
+            } else {
+                if (currentGuess.length < 5) {
+                    currentGuess += key.toUpperCase();
+                    updateGridRow();
+                }
+            }
+        }
+
+        function updateGridRow() {
+            for (let c = 0; c < 5; c++) {
+                const tile = document.getElementById(`tile-${currentAttempt}-${c}`);
+                const letter = currentGuess[c] || "";
+                tile.textContent = letter;
+                tile.setAttribute("data-state", letter ? "active" : "");
+            }
+        }
+
+        function submitGuess() {
+            let rowCorrectCount = 0;
+            const targetLetterCounts = {};
+            
+            // Count letters map
+            for (let i = 0; i < 5; i++) {
+                targetLetterCounts[targetWord[i]] = (targetLetterCounts[targetWord[i]] || 0) + 1;
+            }
+
+            // Evaluation Loop Pass 1: Tag Exact matches
+            for (let c = 0; c < 5; c++) {
+                const letter = currentGuess[c];
+                const tile = document.getElementById(`tile-${currentAttempt}-${c}`);
+                const key = document.getElementById(`key-${letter.toLowerCase()}`);
+
+                if (letter === targetWord[c]) {
+                    tile.setAttribute("data-state", "correct");
+                    key.setAttribute("data-state", "correct");
+                    colorState[currentAttempt][c] = "🟩";
+                    targetLetterCounts[letter]--;
+                    rowCorrectCount++;
+                }
+            }
+
+            // Evaluation Loop Pass 2: Tag present/absent states
+            for (let c = 0; c < 5; c++) {
+                const letter = currentGuess[c];
+                const tile = document.getElementById(`tile-${currentAttempt}-${c}`);
+                const key = document.getElementById(`key-${letter.toLowerCase()}`);
+
+                if (letter !== targetWord[c]) {
+                    if (targetWord.includes(letter) && targetLetterCounts[letter] > 0) {
+                        tile.setAttribute("data-state", "present");
+                        if (key.getAttribute("data-state") !== "correct") {
+                            key.setAttribute("data-state", "present");
+                        }
+                        colorState[currentAttempt][c] = "🟨";
+                        targetLetterCounts[letter]--;
+                    } else {
+                        tile.setAttribute("data-state", "absent");
+                        if (!key.getAttribute("data-state")) {
+                            key.setAttribute("data-state", "absent");
+                        }
+                        colorState[currentAttempt][c] = "⬛";
+                    }
+                }
+            }
+
+            if (rowCorrectCount === 5) {
+                endGame(true);
+                return;
+            }
+
+            currentAttempt++;
+            currentGuess = "";
+
+            if (currentAttempt >= MAX_ATTEMPTS) {
+                endGame(false);
+            }
+        }
+
+        function endGame(won) {
+            gameOver = true;
+            const modal = document.getElementById("modal");
+            const title = document.getElementById("modal-title");
+            const msg = document.getElementById("modal-msg");
+
+            title.textContent = won ? "You Win! 🎉" : "Omo! You Try 💔";
+            msg.textContent = won 
+                ? `You decoded today's word in ${currentAttempt + 1} attempts!` 
+                : `The correct slang word was: ${targetWord}`;
+            
+            setTimeout(() => { modal.style.display = "flex"; }, 1000);
+        }
+
+        function shareResult() {
+            let shareText = `Naija Wordle Day ${dayOfYear}\n\n`;
+            for (let i = 0; i <= currentAttempt; i++) {
+                if(i < MAX_ATTEMPTS) {
+                     shareText += colorState[i].join("") + "\n";
+                }
+            }
+            shareText += "\nPlay here: " + window.location.href;
+            
+            const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
